@@ -118,6 +118,7 @@ function SubmissionPage({ account }) {
     departmentToDepartment: false,
     partnerDepartmentId: "",
     partnerInstitution: "",
+    agreementTitle: "",
     agreementType: "MOA",
     durationValue: "5",
     durationUnit: "Years",
@@ -161,6 +162,7 @@ function SubmissionPage({ account }) {
         departmentToDepartment: Boolean(draft.departmentToDepartment),
         partnerDepartmentId: draft.partnerDepartmentId || "",
         partnerInstitution: draft.partnerInstitution || "",
+        agreementTitle: draft.agreementTitle || "",
         agreementType: draft.agreementType || "MOA",
         durationValue: draft.durationValue || "5",
         durationUnit: draft.durationUnit || "Years",
@@ -338,6 +340,11 @@ function SubmissionPage({ account }) {
   async function submitDocument(event) {
     event.preventDefault();
 
+    if (!form.agreementTitle.trim()) {
+      setError(`Please enter the title of the ${form.agreementType}.`);
+      return;
+    }
+
     if (form.partnershipType === "Local" && form.departmentToDepartment && !form.partnerDepartmentId) {
       setError(form.partnerInstitution.trim()
         ? "Please select a valid registered department."
@@ -352,10 +359,12 @@ function SubmissionPage({ account }) {
     let data;
 
     try {
-      const partnerName = form.partnerInstitution.trim();
+      const partnerName = form.departmentToDepartment
+        ? form.partnerInstitution.trim()
+        : form.agreementTitle.trim();
       const response =
         await createDepartmentDocument({
-          title: `${partnerName} ${form.agreementType}`,
+          title: form.agreementTitle.trim(),
           document_type: form.agreementType,
           partnership_scope: form.partnershipType,
           partner_institution: partnerName,
@@ -415,6 +424,7 @@ function SubmissionPage({ account }) {
       departmentToDepartment: false,
       partnerDepartmentId: "",
       partnerInstitution: "",
+      agreementTitle: "",
       agreementType: "MOA",
       durationValue: "5",
       durationUnit: "Years",
@@ -510,7 +520,7 @@ function SubmissionPage({ account }) {
                 </button>
               )}
 
-              {form.partnershipType === "Local" && form.departmentToDepartment ? (
+              {form.partnershipType === "Local" && form.departmentToDepartment && (
                 <label>
                   Partner Department
                   <DepartmentSelect
@@ -529,18 +539,18 @@ function SubmissionPage({ account }) {
                     }}
                   />
                 </label>
-              ) : (
-                <label>
-                  Partner Institution / Organization Name
-                  <input
-                    name="partnerInstitution"
-                    value={form.partnerInstitution}
-                    onChange={updateForm}
-                    placeholder="e.g. Global Tech University"
-                    required={form.partnershipType !== "Local" || !form.departmentToDepartment}
-                  />
-                </label>
               )}
+
+              <label>
+                Document Title
+                <input
+                  name="agreementTitle"
+                  value={form.agreementTitle}
+                  onChange={updateForm}
+                  placeholder={`e.g. ${form.agreementType} on Student Internship Program`}
+                  required
+                />
+              </label>
 
               <label>
                 Agreement Type
@@ -631,7 +641,8 @@ function SubmissionPage({ account }) {
             >
               {preSubmissionAnswers && (
                 <div className="pre-submission-info-banner">
-                  <p><b>Partner:</b> {form.partnerInstitution}</p>
+                  {form.departmentToDepartment && <p><b>Partner Department:</b> {form.partnerInstitution}</p>}
+                  <p><b>Document Title:</b> {form.agreementTitle}</p>
                   <p><b>Agreement:</b> {preSubmissionAnswers.agreementType} · {preSubmissionAnswers.submissionType === "renewal" ? "Renewal" : "New Partnership"}</p>
                   <p><b>Classification:</b> {preSubmissionAnswers.partnerClassification.charAt(0).toUpperCase() + preSubmissionAnswers.partnerClassification.slice(1)}</p>
                   <p><b>Requesting Office:</b> {preSubmissionAnswers.requestingOffice}</p>
@@ -733,9 +744,10 @@ function SubmissionSummary({ form, account, selectedFile, compact = false }) {
       <p className="submission-review-note">Please verify these details before submitting. They are arranged for the review-form export.</p>
       <SummarySection title="Agreement Details">
         <SummaryField label="Type of Document" value={form.agreementType} />
+        <SummaryField label={`Title of the ${form.agreementType}`} value={form.agreementTitle} />
         <SummaryField label="Submission Type" value={form.submissionType === "renewal" ? "Renewal" : "New Partnership"} />
         <SummaryField label="Partner Classification" value={form.partnershipType} />
-        <SummaryField label={form.departmentToDepartment ? "Partner Department" : "Partner Organization"} value={form.partnerInstitution} />
+        {form.departmentToDepartment && <SummaryField label="Partner Department" value={form.partnerInstitution} />}
       </SummarySection>
       <SummarySection title="Requesting Office Information">
         <SummaryField label="Office / Department" value={form.requestingOffice} />
@@ -1440,7 +1452,7 @@ function DepartmentalReviewPanel({ document, review, isCreator, onReviewChange, 
       <p className="departmental-review__hint">Both participating departments review this same file. Highlights and comments are shared and retained with the submission.</p>
       <div className="departmental-review__legend" aria-label="Highlight legend"><b>Highlight legend</b><span><i className="departmental-review__legend-dot departmental-review__legend-dot--yellow" />{document.department?.name || "Submitting Department"}</span><span><i className="departmental-review__legend-dot departmental-review__legend-dot--blue" />{document.partner_department?.name || "Partner Department"}</span></div>
       <div className="departmental-review__approvals">
-        {(review?.reviews ?? []).map((entry) => <p key={entry.department_id}><b>{entry.department || "Department"}</b><span className={entry.approved_at ? "badge active" : "badge pending"}>{entry.approved_at ? "Approved" : "Pending review"}</span></p>)}
+        {(review?.reviews ?? []).map((entry) => <p key={entry.department_id}><b>{entry.department || "Department"}</b><span className={entry.approved_at ? "badge active" : "badge pending"}>{entry.approved_at ? "Approved" : "Pending Transaction"}</span></p>)}
       </div>
       {canReview && <>
         <p className="departmental-review__hint">Select text in the document preview to add a contextual highlight or comment.</p>

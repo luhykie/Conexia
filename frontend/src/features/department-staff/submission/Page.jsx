@@ -21,6 +21,7 @@ const initialForm = {
   departmentToDepartment: false,
   partnerDepartmentId: "",
   partnerInstitution: "",
+  agreementTitle: "",
   agreementType: "MOA",
   durationValue: "5",
   durationUnit: "Years",
@@ -69,6 +70,7 @@ export default function Page({ account }) {
         if (answers.agreementType) {
           mappedForm.agreementType = answers.agreementType;
         }
+        mappedForm.agreementTitle = answers.agreementTitle || "";
 
         setForm(mappedForm);
 
@@ -107,6 +109,11 @@ export default function Page({ account }) {
   }
 
   function continueToUpload() {
+    if (!form.agreementTitle.trim()) {
+      setError(`Please enter the title of the ${form.agreementType}.`);
+      return;
+    }
+
     if (
       form.partnershipType === "Local" && form.departmentToDepartment &&
       !form.partnerDepartmentId
@@ -145,6 +152,11 @@ export default function Page({ account }) {
   async function submitDocument(event) {
     event.preventDefault();
 
+    if (!form.agreementTitle.trim()) {
+      setError(`Please enter the title of the ${form.agreementType}.`);
+      return;
+    }
+
     if (
       form.partnershipType === "Local" && form.departmentToDepartment &&
       !form.partnerDepartmentId
@@ -175,7 +187,7 @@ export default function Page({ account }) {
     try {
       const partnerName = form.partnerInstitution.trim();
       const response = await createDepartmentDocument({
-        title: `${partnerName} ${form.agreementType}`,
+        title: form.agreementTitle.trim(),
         document_type: form.agreementType,
         partnership_scope: form.partnershipType,
         partner_institution: partnerName,
@@ -317,6 +329,11 @@ export default function Page({ account }) {
               )}
 
               <label>
+                Document Title
+                <input name="agreementTitle" value={form.agreementTitle} onChange={updateForm} disabled={submitting} placeholder={`e.g. ${form.agreementType} on Student Internship Program`} required />
+              </label>
+
+              <label>
                 Agreement Type
                 <select name="agreementType" value={form.agreementType} onChange={updateForm} disabled={submitting}>
                   <option value="MOA">Memorandum of Agreement (MOA)</option>
@@ -440,6 +457,7 @@ function SubmissionSummary({ form, account, selectedFile, compact = false }) {
       <h2>Review Summary</h2>
       <p>Partnership Type: <b>{form.partnershipType}</b></p>
       <p>{form.departmentToDepartment ? "Partner Department" : "Partner / Institution"}: <b>{form.partnerInstitution || "-"}</b></p>
+      <p>Title of the {form.agreementType}: <b>{form.agreementTitle || "-"}</b></p>
       <p>Agreement Type: <b>{form.agreementType}</b></p>
       <p>Expected Duration: <b>{durationLabel(form)}</b></p>
       <p>Partner Contact: <b>{form.partnerEmail || "-"}</b></p>

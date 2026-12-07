@@ -71,7 +71,7 @@ const dashboardCards = {
   legal: [
     [
       "pending_legal_reviews",
-      "Pending Review",
+      "Pending Transaction",
       CalendarClock,
       "Priority",
       "warn",
