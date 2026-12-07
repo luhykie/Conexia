@@ -9,6 +9,7 @@ export function DepartmentSelect({
   ownDepartmentId,
   disabled = false,
   onChange,
+  onDepartmentChange,
 }) {
   const [departments, setDepartments] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
@@ -49,7 +50,12 @@ export function DepartmentSelect({
   return (
     <select
       value={value}
-      onChange={onChange}
+      onChange={(event) => {
+        onChange(event);
+        onDepartmentChange?.(
+          departments.find((department) => department.id === event.target.value) ?? null,
+        );
+      }}
       disabled={disabled || loading}
       required
     >

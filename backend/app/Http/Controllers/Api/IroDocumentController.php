@@ -228,6 +228,7 @@ class IroDocumentController extends Controller
     public function store(Request $request): JsonResponse
     {
         $profile = $this->ensureIro($request);
+        $departmentAssigned = $request->filled('department_id');
 
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
@@ -237,8 +238,16 @@ class IroDocumentController extends Controller
                 'in:MOA,MOU',
             ],
             'department_id' => ['nullable', 'uuid', 'exists:departments,id'],
-            'partner_institution' => ['required', 'string', 'max:255'],
-            'partner_email' => ['required', 'email', 'max:255'],
+            'partner_institution' => [
+                $departmentAssigned ? 'nullable' : 'required',
+                'string',
+                'max:255',
+            ],
+            'partner_email' => [
+                $departmentAssigned ? 'nullable' : 'required',
+                'email',
+                'max:255',
+            ],
             'description' => ['nullable', 'string', 'max:2000'],
             'partnership_type' => ['required', 'string', 'max:255'],
             'partnership_scope' => [
@@ -253,7 +262,11 @@ class IroDocumentController extends Controller
             'requested_completion_date' => ['nullable', 'date'],
         ]);
 
-        $validated['department_id'] = null;
+        if ($departmentAssigned) {
+            $department = Department::query()->findOrFail($validated['department_id']);
+            $validated['partner_institution'] = $department->name;
+            $validated['partner_email'] = $department->email;
+        }
 
         $document = $this->createDocumentWithTrackingNumber(
             $validated,

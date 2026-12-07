@@ -13,6 +13,48 @@ use Tests\Feature\Support\SecurityTestCase;
 
 class IroDocumentAuthorizationTest extends SecurityTestCase
 {
+    public function test_iro_admin_can_assign_new_engagement_to_a_department(): void
+    {
+        $admin = $this->profile(Profile::ROLE_IRO_ADMIN);
+        $department = $this->department([
+            'code' => 'TST',
+            'name' => 'School of Testing',
+            'email' => 'testing@example.test',
+        ]);
+
+        $documentId = $this->postJson(
+            '/api/iro/documents',
+            [
+                'title' => 'Department-assigned agreement',
+                'document_type' => 'MOA',
+                'department_id' => $department->id,
+                'partnership_type' => 'New Partnership',
+                'partnership_scope' => 'Local',
+                'contact_person' => 'Alex Partner',
+                'contact_email' => 'alex@example.test',
+                'urgency' => 'Normal',
+            ],
+            $this->authHeaders($admin)
+        )
+            ->assertOk()
+            ->assertJsonPath('document.department_id', $department->id)
+            ->assertJsonPath('document.partner_institution', $department->name)
+            ->assertJsonPath('document.partner_email', $department->email)
+            ->json('document.id');
+
+        $departmentStaff = $this->profile(
+            Profile::ROLE_DEPARTMENT_STAFF,
+            ['department_id' => $department->id]
+        );
+
+        $this->getJson(
+            '/api/department/documents',
+            $this->authHeaders($departmentStaff)
+        )
+            ->assertOk()
+            ->assertJsonFragment(['id' => $documentId]);
+    }
+
     // Confirms history returns the original and exact approved version.
     public function test_iro_admin_history_resolves_version_one_and_the_exact_approved_version(): void
     {
@@ -132,7 +174,7 @@ class IroDocumentAuthorizationTest extends SecurityTestCase
             ->assertJsonPath('document.assigned_legal_counsel', $legal->id);
     }
 
-    // Ensures engagement editing requires a responsible department.
+    // Ensures engagement editing requires a partner department.
     public function test_iro_admin_edit_still_requires_a_department(): void
     {
         $admin = $this->profile(Profile::ROLE_IRO_ADMIN);
@@ -169,7 +211,7 @@ class IroDocumentAuthorizationTest extends SecurityTestCase
         $payload = [
             'title' => 'Partner email validation',
             'document_type' => 'MOA',
-            'department_id' => $department->id,
+            'department_id' => null,
             'partner_institution' => 'Partner Organization',
             'partnership_type' => 'New Partnership',
             'partnership_scope' => 'Local',
