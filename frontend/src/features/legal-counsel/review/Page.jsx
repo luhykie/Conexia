@@ -37,7 +37,6 @@ export default function LegalCounselReviewPage() {
   const [documents, setDocuments] = React.useState([]);
   const [selectedDocument, setSelectedDocument] = React.useState(null);
   const [legalNotes, setLegalNotes] = React.useState("");
-  const [complianceVerified, setComplianceVerified] = React.useState(false);
   const [legalAnnotations, setLegalAnnotations] = React.useState([]);
   const [selectedFiles, setSelectedFiles] = React.useState([]);
   const [historyVersion, setHistoryVersion] = React.useState(null);
@@ -88,7 +87,6 @@ export default function LegalCounselReviewPage() {
         ? selectedDocument?.legal_notes || ""
         : "",
     );
-    setComplianceVerified(false);
     setLegalAnnotations([]);
     setSelectedFiles([]);
     setHistoryVersion(null);
@@ -107,11 +105,6 @@ export default function LegalCounselReviewPage() {
 
     if (newStatus === "Corrections Needed" && !notes) {
       setError("Enter the required corrections before returning the document.");
-      return;
-    }
-
-    if (newStatus === "Approved" && !complianceVerified) {
-      setError("Check Compliance Verified before approving.");
       return;
     }
 
@@ -168,7 +161,6 @@ export default function LegalCounselReviewPage() {
         : "Document returned for corrections.",
     );
     setLegalNotes("");
-    setComplianceVerified(false);
 
     await loadDocuments();
     setProcessing(false);
@@ -196,8 +188,8 @@ export default function LegalCounselReviewPage() {
     <button
       type="button"
       className="table-action table-action--icon"
-      aria-label="View Submission"
-      title="View Submission"
+      aria-label={`Review ${document.tracking_number || "document"}`}
+      title="Review document"
       onClick={() => setSelectedDocument(document)}
     >
       <Eye size={16} aria-hidden="true" />
@@ -213,11 +205,11 @@ export default function LegalCounselReviewPage() {
         />
 
         {!selectedDocument && <Panel title="Routed Documents">
-          {loading && <p>Loading routed documents...</p>}
+          {loading && <p className="panel-state" role="status">Loading routed documents...</p>}
           {error && !selectedDocument && <p className="auth-error">{error}</p>}
 
           {!loading && !error && documents.length === 0 && (
-            <p>No documents are currently assigned to you.</p>
+            <p className="panel-state">No documents are currently assigned to you.</p>
           )}
 
           {!loading && documents.length > 0 && (
@@ -261,7 +253,7 @@ export default function LegalCounselReviewPage() {
             {false && <dl className="legal-review-metadata">
               <LegalDetail label="Tracking Number" value={selectedDocument.tracking_number} />
               <LegalDetail label="Partnership Scope" value={selectedDocument.partnership_scope} />
-              <LegalDetail label="Date Submitted" value={formatReviewDate(selectedDocument.submitted_at)} />
+              <LegalDetail label="Submitted Date" value={formatReviewDate(selectedDocument.submitted_at)} />
               <LegalDetail label="Requesting Department" value={selectedDocument.department?.name || selectedDocument.department?.code} />
               <LegalDetail label="Contact Person" value={selectedDocument.contact_person} />
               <LegalDetail label="Contact Position" value={selectedDocument.contact_position} />
@@ -270,7 +262,7 @@ export default function LegalCounselReviewPage() {
               <LegalDetail label="Requested Completion" value={formatReviewDate(selectedDocument.requested_completion_date)} />
               <LegalDetail label="Urgency" value={selectedDocument.urgency} />
               <div><dt>Partner Institution</dt><dd>{selectedDocument.partner_institution}</dd></div>
-              <div><dt>Agreement Type</dt><dd>{selectedDocument.document_type}</dd></div>
+              <div><dt>Document Type</dt><dd>{selectedDocument.document_type}</dd></div>
               <div><dt>Status</dt><dd>{selectedDocument.status}</dd></div>
               <div><dt>Date Routed</dt><dd>{selectedDocument.updated_at ? new Date(selectedDocument.updated_at).toLocaleDateString() : "—"}</dd></div>
             </dl>}
@@ -303,28 +295,17 @@ export default function LegalCounselReviewPage() {
               />
             </label>
 
-            <label className="checkline">
-              <input
-                type="checkbox"
-                checked={complianceVerified}
-                onChange={(event) =>
-                  setComplianceVerified(event.target.checked)
-                }
-              />
-              Compliance Verified
-            </label>
-
             {error && <p className="auth-error">{error}</p>}
             {success && <p className="success-message">{success}</p>}
 
-            <footer>
+            <footer className="legal-review-actions">
               <button
                 type="button"
                 className="outline danger"
                 disabled={processing}
                 onClick={() => submitDecision("Corrections Needed")}
               >
-                {processing ? "Saving..." : "Return"}
+                {processing ? "Saving..." : "Return for Corrections"}
               </button>
 
               <button
@@ -394,7 +375,7 @@ function LegalDocumentPreview({ documentId, historyVersion, onAnnotationsChange,
   async function updateAnnotation(annotationId, nextComment) { const response = await updateDocumentAnnotation(documentId, fileId, annotationId, nextComment); const annotation = response.annotation ?? response.data; setAnnotations((current) => current.map((item) => item.id === annotationId ? { ...item, ...annotation } : item)); onAnnotationsChange((current) => current.map((item) => item.id === annotationId ? { ...item, ...annotation } : item)); return annotation; }
   async function removeAnnotation(annotationId) { const previous = annotations; setAnnotations((current) => current.filter((item) => item.id !== annotationId)); onAnnotationsChange((current) => current.filter((item) => item.id !== annotationId)); try { await removeDocumentAnnotation(documentId, fileId, annotationId); } catch (requestError) { setAnnotations(previous); onAnnotationsChange(previous); setError(requestError.message); } }
   if (error) return <Panel title="Document Preview"><p className="auth-error">{error}</p></Panel>;
-  if (filesLoading) return <Panel title="Document Preview"><p>Loading document preview...</p></Panel>;
+  if (filesLoading) return <Panel title="Document Preview"><p className="panel-state" role="status">Loading document preview...</p></Panel>;
   if (!fileId) return <Panel title="Document Preview"><p>No attached document is available for preview.</p></Panel>;
   if (!selectedFile?.mime_type?.includes("pdf")) return <DocumentFilesPanel documentId={documentId} embeddedPreview previewFileId={fileId} />;
   return <Panel title="Document Preview">

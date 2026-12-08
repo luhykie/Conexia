@@ -5,7 +5,7 @@ import { Eye } from "lucide-react";
 import { DataTable } from "../../../components/DataTable";
 import { PageTitle } from "../../../components/PageTitle";
 import { Panel } from "../../../components/Panel";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { DocumentReviewPage } from "../../../components/DocumentReviewPanel";
 import {
   routeLegalCorrectionToDepartment,
@@ -22,6 +22,8 @@ import "./Page.css";
 // Shows the IRO review queue or one selected review workspace.
 export default function IroAdminLogReviewPage({ documentId }) {
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const [searchParams] = useSearchParams();
   const [documents, setDocuments] = React.useState([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
@@ -102,10 +104,10 @@ export default function IroAdminLogReviewPage({ documentId }) {
     ) : (
       <button
         type="button"
-        className="iro-dashboard-view-action"
+        className="table-action table-action--icon"
         key={document.id}
         aria-label={`Review ${document.tracking_number || "document"}`}
-        title="View document"
+        title="Review document"
         onClick={() => navigate(`/app/log-review/${document.id}`)}
       >
         <Eye size={16} aria-hidden="true" />
@@ -114,7 +116,15 @@ export default function IroAdminLogReviewPage({ documentId }) {
   ]);
 
   if (documentId) {
-    return <DocumentReviewPage documentId={documentId} />;
+    const fromEngagements = searchParams.get("view") === "engagement";
+    return (
+      <DocumentReviewPage
+        key={documentId}
+        documentId={documentId}
+        readOnly={fromEngagements}
+        engagement={fromEngagements && state?.engagement?.id === documentId ? state.engagement : undefined}
+      />
+    );
   }
 
   return (
@@ -125,7 +135,7 @@ export default function IroAdminLogReviewPage({ documentId }) {
       />
 
       <Panel title="Logged Documents">
-          {loading && <p>Loading incoming documents...</p>}
+          {loading && <p className="panel-state" role="status">Loading incoming documents...</p>}
           {error && <p className="auth-error">{error}</p>}
           {!loading && !error && rows.length === 0 && (
             <p>No logged documents are awaiting IRO Admin review.</p>

@@ -150,7 +150,7 @@ export default function Page() {
       </section>
 
       <Panel title="Departments at a Glance">
-        {loading && <p>Loading departments...</p>}
+        {loading && <p className="panel-state" role="status">Loading departments...</p>}
         {!loading && !errorMessage && dashboard.offices.length === 0 && (
           <p>No department activity is available.</p>
         )}

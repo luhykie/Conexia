@@ -250,6 +250,22 @@
   margin-bottom: var(--space-4);
 }
 
+.pre-submission-modal--department .pre-submission-input--wide {
+  grid-column: 1 / -1;
+}
+
+.pre-submission-contact-number {
+  display: grid;
+  grid-template-columns: minmax(160px, 0.85fr) minmax(0, 1.15fr);
+  gap: var(--space-2);
+}
+
+.pre-submission-modal--department .field-error {
+  color: #b42318;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
 .duration-input {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(100px, .8fr);
@@ -273,6 +289,10 @@
 
 /* Responsive Design */
 @media (max-width: 640px) {
+  .pre-submission-contact-number {
+    grid-template-columns: 1fr;
+  }
+
   .pre-submission-modal {
     max-width: 100%;
     max-height: 95vh;

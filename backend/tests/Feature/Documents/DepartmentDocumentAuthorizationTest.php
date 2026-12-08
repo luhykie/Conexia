@@ -143,7 +143,7 @@ class DepartmentDocumentAuthorizationTest extends SecurityTestCase
         )->assertUnprocessable();
     }
 
-    public function test_department_document_store_generates_daily_tracking_numbers(): void
+    public function test_department_document_store_generates_yearly_tracking_numbers(): void
     {
         Carbon::setTestNow('2026-08-08 09:15:00');
 
@@ -161,7 +161,7 @@ class DepartmentDocumentAuthorizationTest extends SecurityTestCase
             ->assertOk()
             ->assertJsonPath(
                 'document.tracking_number',
-                'CONEXIA-20260808-0001'
+                'TN-20260001'
             )
             ->json('document');
 
@@ -173,11 +173,11 @@ class DepartmentDocumentAuthorizationTest extends SecurityTestCase
             ->assertOk()
             ->assertJsonPath(
                 'document.tracking_number',
-                'CONEXIA-20260808-0002'
+                'TN-20260002'
             )
             ->json('document');
 
-        Carbon::setTestNow('2026-08-09 08:00:00');
+        Carbon::setTestNow('2026-12-31 08:00:00');
 
         $third = $this->postJson(
             '/api/department/documents',
@@ -187,7 +187,7 @@ class DepartmentDocumentAuthorizationTest extends SecurityTestCase
             ->assertOk()
             ->assertJsonPath(
                 'document.tracking_number',
-                'CONEXIA-20260809-0001'
+                'TN-20260003'
             )
             ->json('document');
 
@@ -199,6 +199,16 @@ class DepartmentDocumentAuthorizationTest extends SecurityTestCase
             $second['tracking_number'],
             $third['tracking_number']
         );
+
+        Carbon::setTestNow('2027-01-01 08:00:00');
+
+        $this->postJson(
+            '/api/department/documents',
+            $this->validPayload('Fourth Partner'),
+            $this->authHeaders($staff)
+        )
+            ->assertOk()
+            ->assertJsonPath('document.tracking_number', 'TN-20270001');
     }
 
     public function test_client_supplied_tracking_number_is_ignored(): void
@@ -224,7 +234,7 @@ class DepartmentDocumentAuthorizationTest extends SecurityTestCase
             ->assertOk()
             ->assertJsonPath(
                 'document.tracking_number',
-                'CONEXIA-20260808-0001'
+                'TN-20260001'
             );
     }
 

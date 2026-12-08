@@ -1,6 +1,7 @@
 // [FEATURE: Shared/Utility] - provides shared application infrastructure and reusable interface behavior.
 import React, { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { departmentStatusBadgeClass } from "../utils/departmentStatus";
 
 const tableStateByKey = new Map();
 const FILTERABLE_HEADER = /status|scope|type|role|department|office|level|access/i;
@@ -255,7 +256,7 @@ export function DataTable({
                     ].filter(Boolean).join(" ")}
                   >
                     {cellIndex === statusColumnIndex
-                      ? <span className={statusClass(cell)}>{cell}</span>
+                      ? <span className={departmentStatusBadgeClass(cell)}>{cell}</span>
                       : cell}
                   </td>
                 ))}

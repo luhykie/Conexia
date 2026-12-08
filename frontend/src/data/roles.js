@@ -78,7 +78,7 @@ export const navItems = {
 
   admin: [
     ["dashboard", "Dashboard", LayoutDashboard],
-    ["log-review", "Log & Review Form", FileText],
+    ["log-review", "Log & Review", FileText],
     ["reports", "Performance Reports", Gauge],
     ["archive", "Archive", Archive],
     ["engagements", "Engagements", Handshake],
@@ -88,7 +88,7 @@ export const navItems = {
   legal: [
     ["dashboard", "Dashboard", LayoutDashboard],
     ["review", "Review Queue", ClipboardCheck],
-    ["history", "My Action History", History],
+    ["history", "Legal Action History", History],
   ],
 
   super: [

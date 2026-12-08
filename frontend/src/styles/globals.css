@@ -447,14 +447,6 @@ body {
     background:#fafafa;
 }
 
-.cx-table-empty{
-    padding:50px;
-
-    text-align:center;
-
-    color:#888;
-}
-
 .cx-table-footer{
 
     display:flex;
@@ -1118,6 +1110,7 @@ button.outline,
 }
 
 .table-action--icon {
+  display: inline-grid;
   width: 32px;
   min-width: 32px;
   height: 32px;
@@ -1131,20 +1124,7 @@ button.outline,
   height: 16px;
 }
 
-.iro-dashboard-view-action {
-  display: inline-grid;
-  width: 32px;
-  height: 32px;
-  min-height: 32px;
-  padding: 0;
-  place-items: center;
-  border: 1px solid var(--cx-color-primary-600);
-  border-radius: var(--cx-radius-sm);
-  color: var(--cx-color-primary-900);
-  background: #ffffff;
-}
-
-.iro-dashboard-view-action:focus-visible {
+.table-action--icon:focus-visible {
   outline: 3px solid rgba(0, 122, 82, 0.24);
   outline-offset: 2px;
 }
@@ -1334,27 +1314,21 @@ textarea:focus {
   padding: 12px 14px;
 }
 
-.department-page .cx-table th,
-.department-page .cx-table td,
-.department-tracking-page .cx-table th,
-.department-tracking-page .cx-table td,
-.department-page .cx-table td .badge,
-.department-tracking-page .cx-table td .badge,
-.department-page .cx-table td .table-action,
-.department-tracking-page .cx-table td .table-action {
-  font-size: 10px;
+.cx-table td {
+  font-size: 12px;
 }
 
-.department-page .cx-table td .table-action--icon,
-.department-tracking-page .cx-table td .table-action--icon {
-  font-size: 10px;
+.cx-table td.cx-table-empty {
+  padding: var(--cx-space-6) var(--cx-space-4);
+  text-align: center;
+  color: var(--cx-color-muted);
 }
 
-.legal-page .cx-table th,
-.legal-page .cx-table td,
-.legal-page .cx-table td .badge,
-.legal-page .cx-table td .table-action {
-  font-size: 10px;
+.panel-state {
+  margin: 0;
+  padding-block: var(--cx-space-3);
+  color: var(--cx-color-muted);
+  font-size: 12px;
 }
 
 .cx-table tbody tr,

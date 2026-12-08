@@ -13,7 +13,7 @@ import {
   Trash2,
   UploadCloud,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { DataTable } from "../components/DataTable";
 import { PageTitle } from "../components/PageTitle";
 import { createNotification } from "../utils/notifications";
@@ -68,15 +68,11 @@ export function DepartmentStaff({ page, account }) {
     setPreSubmissionModalOpen(true);
   }
 
-  function handlePreSubmissionConfirm(selection) {
-    // The upload page consumes this completed Department Staff draft at step 2.
-    sessionStorage.setItem(
-      "department-submission-draft",
-      JSON.stringify(selection)
-    );
+  function handlePreSubmissionConfirm(draft, file) {
     setPreSubmissionModalOpen(false);
-    // Navigate to submission page
-    navigate("/app/submission");
+    navigate("/app/submission", {
+      state: { departmentSubmission: { accountId: account.id, draft, file } },
+    });
   }
 
   function handlePreSubmissionClose() {
@@ -113,6 +109,9 @@ export function DepartmentStaff({ page, account }) {
 // Department submission flow ni; staff creates the record, sets the partner details, and uploads the agreement in one guided workflow.
 // Handles the department upload workflow for new agreements.
 function SubmissionPage({ account }) {
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const handoff = state?.departmentSubmission;
   const [form, setForm] = React.useState({
     partnershipType: "Local",
     departmentToDepartment: false,
@@ -151,11 +150,10 @@ function SubmissionPage({ account }) {
   const [preSubmissionAnswers, setPreSubmissionAnswers] =
     React.useState(null);
   React.useEffect(() => {
-    const storedDraft = sessionStorage.getItem("department-submission-draft");
-    if (!storedDraft) return;
-
     try {
-      const draft = JSON.parse(storedDraft);
+      const currentHandoff = handoff?.accountId === account?.id ? handoff : null;
+      const draft = currentHandoff?.draft ?? JSON.parse(sessionStorage.getItem("department-submission-draft"));
+      if (!draft) return;
       setPreSubmissionAnswers(draft);
       setForm({
         partnershipType: draft.partnerClassification === "international" ? "International" : "Local",
@@ -176,7 +174,8 @@ function SubmissionPage({ account }) {
         contactNumber: draft.contactNumber || "",
         urgencyLevel: draft.urgencyLevel || "standard",
       });
-      setStep(2);
+      setSelectedFile(currentHandoff?.file ?? null);
+      setStep(currentHandoff?.file ? 3 : 2);
     } catch (parseError) {
       reportClientError("Unable to restore Department Staff submission draft:", parseError);
       sessionStorage.removeItem("department-submission-draft");
@@ -341,7 +340,7 @@ function SubmissionPage({ account }) {
     event.preventDefault();
 
     if (!form.agreementTitle.trim()) {
-      setError(`Please enter the title of the ${form.agreementType}.`);
+      setError("Enter the document title.");
       return;
     }
 
@@ -442,6 +441,7 @@ function SubmissionPage({ account }) {
     setSelectedFile(null);
     setStep(3);
     sessionStorage.removeItem("department-submission-draft");
+    if (handoff) navigate("/app/submission", { replace: true, state: null });
     setSubmitting(false);
   }
 
@@ -553,7 +553,7 @@ function SubmissionPage({ account }) {
               </label>
 
               <label>
-                Agreement Type
+                Document Type
                 <select
                   name="agreementType"
                   value={form.agreementType}
@@ -614,7 +614,7 @@ function SubmissionPage({ account }) {
 
               <label>
                 Contact Number
-                <input name="contactNumber" type="tel" inputMode="numeric" pattern="[0-9]{7,15}" maxLength="15" title="Use a valid contact number with 7 to 15 digits." value={form.contactNumber} onChange={(event) => updateForm({ target: { name: "contactNumber", value: numbersOnly(event.target.value) } })} required />
+                <input name="contactNumber" type="tel" inputMode="tel" pattern={"\\+?[0-9]{7,15}"} maxLength="16" title="Use a contact number with 7 to 15 digits and an optional leading +." value={form.contactNumber} onChange={(event) => updateForm({ target: { name: "contactNumber", value: normalizeContactNumber(event.target.value) } })} required />
               </label>
 
               <label>
@@ -743,8 +743,8 @@ function SubmissionSummary({ form, account, selectedFile, compact = false }) {
       <h2>Review Summary</h2>
       <p className="submission-review-note">Please verify these details before submitting. They are arranged for the review-form export.</p>
       <SummarySection title="Agreement Details">
-        <SummaryField label="Type of Document" value={form.agreementType} />
-        <SummaryField label={`Title of the ${form.agreementType}`} value={form.agreementTitle} />
+        <SummaryField label="Document Type" value={form.agreementType} />
+        <SummaryField label="Document Title" value={form.agreementTitle} />
         <SummaryField label="Submission Type" value={form.submissionType === "renewal" ? "Renewal" : "New Partnership"} />
         <SummaryField label="Partner Classification" value={form.partnershipType} />
         {form.departmentToDepartment && <SummaryField label="Partner Department" value={form.partnerInstitution} />}
@@ -785,11 +785,12 @@ function isValidEmail(value) {
 }
 
 function isValidPhoneNumber(value) {
-  return /^\d{7,15}$/.test(value);
+  return /^\+?\d{7,15}$/.test(value);
 }
 
-function numbersOnly(value) {
-  return value.replace(/\D/g, "").slice(0, 15);
+function normalizeContactNumber(value) {
+  const prefix = value.startsWith("+") ? "+" : "";
+  return prefix + value.replace(/\D/g, "").slice(0, 15);
 }
 
 // Coordinates valid duration within the authentication and role-based access workflow.
@@ -939,8 +940,8 @@ function MySubmissionsPage({ account }) {
       <button
         type="button"
         className="table-action table-action--icon"
-        aria-label="View Submission"
-        title="View Submission"
+        aria-label={`View ${document.tracking_number || "document"}`}
+        title="View document"
         onClick={() => {
           setSelectedDocument(document);
           setPendingReviewItems([]);
@@ -953,7 +954,7 @@ function MySubmissionsPage({ account }) {
           setSuccess("");
         }}
       >
-        <Eye size={18} aria-hidden="true" />
+        <Eye size={16} aria-hidden="true" />
       </button>
     </div>,
 
@@ -1070,7 +1071,7 @@ function MySubmissionsPage({ account }) {
             </SubmissionDetailSection>
             <SubmissionDetailSection title="Agreement Details">
               <SubmissionDetail label="Document Type" value={selectedDocument.document_type} />
-              <SubmissionDetail label="Partner Organization" value={selectedDocument.partner_institution} />
+              <SubmissionDetail label="Partner Institution" value={selectedDocument.partner_institution} />
               <SubmissionDetail label="Partner Contact Email" value={selectedDocument.partner_email} />
             </SubmissionDetailSection>
             {selectedDocument.description && <SubmissionDetailSection title="Submitted Form Information"><p className="department-submission-review__description">{selectedDocument.description}</p></SubmissionDetailSection>}
@@ -1088,9 +1089,9 @@ function MySubmissionsPage({ account }) {
                   {editingCorrectionForm ? "Cancel Form Editing" : "Edit Submitted Form (Optional)"}
                 </button>
                 {editingCorrectionForm && <div className="correction-resubmission__grid">
-                  <label>Agreement Type<select value={correctionForm.document_type} onChange={(event) => setCorrectionForm((current) => ({ ...current, document_type: event.target.value }))} disabled={processing}><option value="MOA">MOA</option><option value=""></option><option value=""></option></select></label>
+                  <label>Document Type<select value={correctionForm.document_type} onChange={(event) => setCorrectionForm((current) => ({ ...current, document_type: event.target.value }))} disabled={processing}><option value="MOA">MOA</option><option value=""></option><option value=""></option></select></label>
                   <label>Partnership Scope<select value={correctionForm.partnership_scope} onChange={(event) => setCorrectionForm((current) => ({ ...current, partnership_scope: event.target.value }))} disabled={processing}><option value="Local">Local</option><option value="International">International</option></select></label>
-                  <label className="correction-resubmission__wide">Partner Organization<input value={correctionForm.partner_institution} onChange={(event) => setCorrectionForm((current) => ({ ...current, partner_institution: event.target.value }))} disabled={processing} required /></label>
+                  <label className="correction-resubmission__wide">Partner Institution<input value={correctionForm.partner_institution} onChange={(event) => setCorrectionForm((current) => ({ ...current, partner_institution: event.target.value }))} disabled={processing} required /></label>
                   <label className="correction-resubmission__wide">Partner Contact Email<input type="email" value={correctionForm.partner_email} onChange={(event) => setCorrectionForm((current) => ({ ...current, partner_email: event.target.value }))} disabled={processing} /></label>
                   <label>Submission Type<select value={correctionForm.partnership_type} onChange={(event) => setCorrectionForm((current) => ({ ...current, partnership_type: event.target.value }))} disabled={processing}><option value="New Partnership">New Partnership</option><option value="Renewal">Renewal</option></select></label>
                   <label>Urgency<select value={correctionForm.urgency === "normal" ? "standard" : correctionForm.urgency} onChange={(event) => setCorrectionForm((current) => ({ ...current, urgency: event.target.value }))} disabled={processing}><option value="standard">Standard</option><option value="urgent">Urgent</option><option value="high">High</option></select></label>
@@ -1209,7 +1210,7 @@ function MySubmissionsPage({ account }) {
         ) : (
           <>
             <p>
-              <b>Tracking #:</b>{" "}
+              <b>Tracking Number:</b>{" "}
               {selectedDocument.tracking_number}
             </p>
 

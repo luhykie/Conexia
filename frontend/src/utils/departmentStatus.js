@@ -20,5 +20,7 @@ export function departmentStatusBadgeClass(status) {
   }
   if (normalizedStatus === "archived") return "badge archived";
 
-  return "";
+  return normalizedStatus && normalizedStatus !== "?"
+    ? `badge ${normalizedStatus.replace(/\s+/g, "-")}`
+    : "";
 }

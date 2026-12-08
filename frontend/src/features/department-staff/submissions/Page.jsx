@@ -116,15 +116,15 @@ export default function Page() {
       <button
         type="button"
         className="table-action table-action--icon"
-        aria-label="View Submission"
-        title="View Submission"
+        aria-label={`View ${document.tracking_number || "document"}`}
+        title="View document"
         onClick={() => {
           setSelectedDocument(document);
           setError("");
           setSuccess("");
         }}
       >
-        <Eye size={18} aria-hidden="true" />
+        <Eye size={16} aria-hidden="true" />
       </button>
     </div>,
   ]);
@@ -133,7 +133,7 @@ export default function Page() {
     <section className="department-tracking-page">
       <div>
         <PageTitle
-          title="Document List / Tracking"
+          title="My Submissions"
           subtitle="Track department-owned submissions, legal comments, files, and resubmission actions."
         />
 
@@ -167,7 +167,7 @@ export default function Page() {
         />
 
         <Panel title="Submission Records">
-          {loading && <p>Loading submissions...</p>}
+          {loading && <p className="panel-state" role="status">Loading submissions...</p>}
           {error && <p className="auth-error">Unable to load submissions: {error}</p>}
           {!loading && !error && documents.length === 0 && (
             <p>No submissions are available for this department.</p>
@@ -191,8 +191,9 @@ export default function Page() {
           <p>Select a submission.</p>
         ) : (
           <>
-            <p><b>Tracking #:</b> {selectedDocument.tracking_number}</p>
-            <p><b>Partner:</b> {selectedDocument.partner_institution}</p>
+            <p><b>Tracking Number:</b> {selectedDocument.tracking_number}</p>
+            <p><b>Document Title:</b> {selectedDocument.title}</p>
+            <p><b>Partner Institution:</b> {selectedDocument.partner_institution}</p>
             <p><b>Document Type:</b> {selectedDocument.document_type}</p>
             <p><b>Status:</b> {selectedDocument.status}</p>
 

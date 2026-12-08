@@ -27,6 +27,7 @@ export function AppLayout({
     <div className="cx-app-layout">
       <Sidebar
         roleKey={account?.roleKey}
+        departmentCode={account?.departmentCode}
         onLogout={onLogout}
       />
 

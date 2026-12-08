@@ -181,7 +181,7 @@ export function NotificationsPage() {
         }
       >
         {loading && (
-          <p>Loading notifications...</p>
+          <p className="panel-state" role="status">Loading notifications...</p>
         )}
 
         {error && (
@@ -191,7 +191,7 @@ export function NotificationsPage() {
         {!loading &&
           !error &&
           notifications.length === 0 && (
-            <p>You have no notifications.</p>
+            <p className="panel-state">You have no notifications.</p>
           )}
 
         {!loading &&

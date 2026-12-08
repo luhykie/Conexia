@@ -26,17 +26,20 @@ import "./Sidebar.css";
 // Renders the page for the shared application infrastructure and reusable interface behavior workflow.
 export function Sidebar({
   roleKey,
+  departmentCode,
   onLogout,
 }) {
   const role = roles[roleKey] || roles.department;
-  const items = getAllowedNavItems(roleKey).map(
-    ([key, label, Icon]) => ({
+  const isScsStaff = roleKey === "department" &&
+    departmentCode?.trim().toUpperCase() === "SCS";
+  const items = getAllowedNavItems(roleKey)
+    .filter(([key]) => !isScsStaff || key !== "engagements")
+    .map(([key, label, Icon]) => ({
       key,
       label,
       icon: Icon,
       to: `/app/${key}`,
-    }),
-  );
+    }));
 
   if (!items.some((item) => item.key === "settings")) {
     items.push({

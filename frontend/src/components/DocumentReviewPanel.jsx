@@ -24,6 +24,7 @@ import {
 } from "../services/iroDocumentService";
 import {
   createDocumentAnnotation,
+  downloadDocumentFile,
   getDocumentAnnotations,
   getDocumentFiles,
   getDocumentPreviewBlob,
@@ -544,7 +545,7 @@ function numberAnnotations(annotations) {
     });
 }
 
-export function DocumentReviewPage({ documentId }) {
+export function DocumentReviewPage({ documentId, readOnly = false, engagement }) {
   const navigate = useNavigate();
   const [document, setDocument] = React.useState(null);
   const [files, setFiles] = React.useState([]);
@@ -572,25 +573,25 @@ export function DocumentReviewPage({ documentId }) {
     Promise.all([
       getIroDocument(documentId),
       getDocumentFiles(documentId, { per_page: 100 }),
-      getActiveLegalCounselUsers(),
+      readOnly ? Promise.resolve(null) : getActiveLegalCounselUsers(),
     ]).then(async ([documentResponse, filesResponse, counselResponse]) => {
       if (!active) return;
-      await markIroDocumentViewed(documentId);
+      if (!readOnly) await markIroDocumentViewed(documentId);
       if (!active) return;
       const loadedDocument = documentResponse.document ?? documentResponse.data;
       const loadedFiles = filesResponse.files ?? filesResponse.data?.items ?? filesResponse.data ?? [];
-      const users = counselResponse.users ?? counselResponse.data ?? [];
+      const users = counselResponse?.users ?? counselResponse?.data ?? [];
       const latestFile = [...loadedFiles].sort(
         (left, right) => Number(right.version) - Number(left.version),
       )[0];
-      setDocument(loadedDocument);
+      setDocument(engagement ? { ...engagement, ...loadedDocument } : loadedDocument);
       setFiles(loadedFiles);
       setFileId(latestFile?.id || "");
       setLegalCounselId(users[0]?.id || "");
     }).catch((requestError) => active && setError(requestError.message))
       .finally(() => active && setLoading(false));
     return () => { active = false; };
-  }, [documentId]);
+  }, [documentId, readOnly, engagement]);
 
   React.useEffect(() => {
     setRevisedPreviewUrl("");
@@ -783,9 +784,9 @@ export function DocumentReviewPage({ documentId }) {
 
   const selectedFile = files.find((file) => file.id === fileId);
   const iroAdminCreated = document?.created_by?.role === "iro_admin";
-  const actionable = document?.status === "Logged" ||
-    (document?.status === "Correction Required" && iroAdminCreated);
-  const canReturnLegalCorrection = document?.status === "Correction Required" &&
+  const actionable = !readOnly && (document?.status === "Logged" ||
+    (document?.status === "Correction Required" && iroAdminCreated));
+  const canReturnLegalCorrection = !readOnly && document?.status === "Correction Required" &&
     !iroAdminCreated;
   const canReturnForRevision = document?.status === "Logged";
   const numberedAnnotations = React.useMemo(() => numberAnnotations(annotations), [annotations]);
@@ -882,8 +883,13 @@ export function DocumentReviewPage({ documentId }) {
 
   return (
     <section className="page iro-admin-document-review-page">
-      <button type="button" className="outline back-button" onClick={() => navigate("/app/log-review")}><ArrowLeft size={16} /> Back to Log & Review</button>
-      <PageTitle title={document?.tracking_number ? `Review ${document.tracking_number}` : "Document Review"} subtitle="Select text in the routed document to highlight it and attach a comment." />
+      <button type="button" className="outline back-button" onClick={() => navigate(readOnly ? "/app/engagements" : "/app/log-review")}>
+        <ArrowLeft size={16} /> {readOnly ? "Back to Engagements" : "Back to Log & Review"}
+      </button>
+      <PageTitle
+        title={document?.tracking_number ? `Review ${document.tracking_number}` : "Document Review"}
+        subtitle={readOnly ? "View the saved submission details and document versions." : "Select text in the routed document to highlight it and attach a comment."}
+      />
       {loading && <p>Loading routed document...</p>}
       {error && <p className="auth-error" role="alert">{error}</p>}
       {!loading && document && (
@@ -919,6 +925,14 @@ export function DocumentReviewPage({ documentId }) {
                   onRemoveAnnotation={removeAnnotation}
                 />
               : previewUrl && <iframe className="fallback-document-viewer" src={previewUrl} title={selectedFile?.filename || "Routed document"} />}
+            {readOnly && selectedFile && (
+              <button type="button" className="outline" onClick={() => {
+                downloadDocumentFile(documentId, selectedFile.id, selectedFile.filename)
+                  .catch((requestError) => setError(requestError.message));
+              }}>
+                Download document
+              </button>
+            )}
           </Panel> : <Panel title="Routed Document"><p>No routed document file is available.</p></Panel>}
 
           {fileId && selection && canAnnotateSelectedVersion && (
@@ -951,7 +965,7 @@ export function DocumentReviewPage({ documentId }) {
             </SubmissionDetailSection>
             <SubmissionDetailSection title="Agreement Details">
               <SubmissionDetail label="Document Type" value={document.document_type} />
-              <SubmissionDetail label="Title of Agreement" value={document.title} />
+              <SubmissionDetail label="Document Title" value={document.title} />
               <SubmissionDetail label="Partnership Type" value={document.partnership_type} />
               <SubmissionDetail label="Partnership Scope" value={document.partnership_scope} />
             </SubmissionDetailSection>
@@ -971,7 +985,7 @@ export function DocumentReviewPage({ documentId }) {
                 <div className="notice danger"><p>{document.legal_notes || "No legal remarks were provided."}</p></div>
               </SubmissionDetailSection>
             )}
-            <DepartmentalDocumentHistory documentId={documentId} loadHistory={loadDepartmentalHistory} onViewVersion={viewHistoryVersion} onCloseVersion={closeHistoryVersion} onViewVersionOpened={(version) => version?.file?.id ? markIroDocumentVersionViewed(documentId, version.file.id) : Promise.resolve(null)} viewingVersion={historyVersion} highlightsVisible={historyHighlightsVisible} liveAnnotations={numberedAnnotations} canManageAnnotations={canAnnotateSelectedVersion} onUpdateComment={updateAnnotationComment} onRequestRemove={requestAnnotationRemoval} explicitDisclosure Section={SubmissionDetailSection} versionDropdown />
+            <DepartmentalDocumentHistory documentId={documentId} loadHistory={loadDepartmentalHistory} onViewVersion={viewHistoryVersion} onCloseVersion={closeHistoryVersion} onViewVersionOpened={readOnly ? undefined : (version) => version?.file?.id ? markIroDocumentVersionViewed(documentId, version.file.id) : Promise.resolve(null)} viewingVersion={historyVersion} highlightsVisible={historyHighlightsVisible} liveAnnotations={numberedAnnotations} canManageAnnotations={canAnnotateSelectedVersion} onUpdateComment={updateAnnotationComment} onRequestRemove={requestAnnotationRemoval} explicitDisclosure Section={SubmissionDetailSection} versionDropdown />
           {canReturnLegalCorrection && <section className="review-actions" aria-label="IRO Admin correction routing">
             <div className="review-action-buttons">
               <button type="button" className="review-action-button--return" onClick={returnLegalCorrectionToDepartment} disabled={busy}><RotateCcw size={18} /> Return to Department for Revision</button>
@@ -1008,7 +1022,7 @@ export function DocumentReviewPage({ documentId }) {
               <button type="button" className="review-action-button--validate" onClick={validateAndRoute} disabled={busy || !legalCounselId}><CheckCircle2 size={18} /> Validate & Route to Legal</button>
             </div>
           </section>}
-          {fileId && !actionable && <p className="review-complete-notice">This review is read-only because the document has already moved to <b>{document.status}</b>. Saved annotations remain visible.</p>}
+          {!readOnly && fileId && !actionable && <p className="review-complete-notice">This review is read-only because the document has already moved to <b>{document.status}</b>. Saved annotations remain visible.</p>}
           </aside>
         </div>
       )}

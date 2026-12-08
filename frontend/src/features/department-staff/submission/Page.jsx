@@ -110,7 +110,7 @@ export default function Page({ account }) {
 
   function continueToUpload() {
     if (!form.agreementTitle.trim()) {
-      setError(`Please enter the title of the ${form.agreementType}.`);
+      setError("Enter the document title.");
       return;
     }
 
@@ -153,7 +153,7 @@ export default function Page({ account }) {
     event.preventDefault();
 
     if (!form.agreementTitle.trim()) {
-      setError(`Please enter the title of the ${form.agreementType}.`);
+      setError("Enter the document title.");
       return;
     }
 
@@ -245,7 +245,7 @@ export default function Page({ account }) {
             {preSubmissionAnswers && (
               <div className="pre-submission-info-banner">
                 <p>
-                  <b>Agreement Type:</b> {preSubmissionAnswers.agreementType}
+                  <b>Document Type:</b> {preSubmissionAnswers.agreementType}
                 </p>
                 <p>
                   <b>Submission Type:</b>{" "}
@@ -323,7 +323,7 @@ export default function Page({ account }) {
                 </label>
               ) : (
                 <label>
-                  Partner Institution / Organization Name
+                  Partner Institution
                   <input name="partnerInstitution" value={form.partnerInstitution} onChange={updateForm} disabled={submitting} placeholder="e.g. Global Tech University" required />
                 </label>
               )}
@@ -334,7 +334,7 @@ export default function Page({ account }) {
               </label>
 
               <label>
-                Agreement Type
+                Document Type
                 <select name="agreementType" value={form.agreementType} onChange={updateForm} disabled={submitting}>
                   <option value="MOA">Memorandum of Agreement (MOA)</option>
                   <option value="">Memorandum of Understanding ()</option>
@@ -457,8 +457,8 @@ function SubmissionSummary({ form, account, selectedFile, compact = false }) {
       <h2>Review Summary</h2>
       <p>Partnership Type: <b>{form.partnershipType}</b></p>
       <p>{form.departmentToDepartment ? "Partner Department" : "Partner / Institution"}: <b>{form.partnerInstitution || "-"}</b></p>
-      <p>Title of the {form.agreementType}: <b>{form.agreementTitle || "-"}</b></p>
-      <p>Agreement Type: <b>{form.agreementType}</b></p>
+      <p>Document Title: <b>{form.agreementTitle || "-"}</b></p>
+      <p>Document Type: <b>{form.agreementType}</b></p>
       <p>Expected Duration: <b>{durationLabel(form)}</b></p>
       <p>Partner Contact: <b>{form.partnerEmail || "-"}</b></p>
       {!compact && <p>Description: <b>{form.description || "-"}</b></p>}

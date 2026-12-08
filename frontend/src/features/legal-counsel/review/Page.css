@@ -12,6 +12,12 @@
 
 .legal-review-back { margin-bottom: 10px; }
 
+.legal-review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cx-space-2);
+}
+
 .legal-document-area .panel {
   margin-bottom: 0;
 }

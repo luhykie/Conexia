@@ -173,17 +173,13 @@ export function DashboardView({
               </span>,
           <button
             type="button"
-            className={roleKey === "admin"
-              ? "iro-dashboard-view-action"
-              : "table-action table-action--icon"}
+            className="table-action table-action--icon"
             key={`view-${item.id || item.tracking_number}`}
-            aria-label={roleKey === "admin"
-              ? `View ${item.tracking_number || "document"}`
-              : "View Submission"}
-            title={roleKey === "admin" ? "View document" : "View Submission"}
+            aria-label={`View ${item.tracking_number || "document"}`}
+            title="View document"
             onClick={() => onViewDocument?.(item)}
           >
-            <Eye size={roleKey === "department" ? 18 : 16} aria-hidden="true" />
+            <Eye size={16} aria-hidden="true" />
           </button>,
         ]
       : [
@@ -202,7 +198,7 @@ export function DashboardView({
       <StatGrid stats={stats} />
       <div className={`dashboard-grid${hideNotifications ? " dashboard-grid--single" : ""}`}>
         <Panel title="Recent Activity">
-          {loading && <p>Loading dashboard activity...</p>}
+          {loading && <p className="panel-state" role="status">Loading dashboard activity...</p>}
           {departmentApiUnavailable && (
             <p className="dashboard-offline-message">
               Dashboard activity will appear when the local API is connected. You can still start a new submission and preview a selected document.
@@ -210,7 +206,7 @@ export function DashboardView({
           )}
           {error && !departmentApiUnavailable && <p className="auth-error">{error}</p>}
           {!loading && !error && activityRows.length === 0 && (
-            <p>No recent activity is available.</p>
+            <p className="panel-state">No recent activity is available.</p>
           )}
           {!loading && !error && activityRows.length > 0 && (
             <DataTable
@@ -262,7 +258,7 @@ export function DashboardView({
 export function NotificationCenter({ items = [], loading = false, error = "", offline = false }) {
   return (
     <Panel title="Notification Center">
-      {loading && <p>Loading notifications...</p>}
+      {loading && <p className="panel-state" role="status">Loading notifications...</p>}
       {offline && <p className="dashboard-offline-message">Notifications will appear when the local API is connected.</p>}
       {error && <p className="auth-error">{error}</p>}
       {!loading && !error && !offline && items.length === 0 && (
@@ -296,7 +292,6 @@ export function ExpiryView({
   title = "Expiry Monitoring",
   subtitle = "Manage and track agreements nearing expiration.",
   action,
-  documentNameHeader = "Document Name / ID",
 }) {
   const [summary, setSummary] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
@@ -419,11 +414,11 @@ export function ExpiryView({
         ]}
       />
       <Panel title="Urgent Attention (Next 30 Days)">
-        {loading && <p>Loading expiry records...</p>}
+        {loading && <p className="panel-state" role="status">Loading expiry records...</p>}
         {error && <p className="auth-error">{error}</p>}
         {success && <p className="success-message">{success}</p>}
         {!loading && !error && rows.length === 0 && (
-          <p>No expiry records are available.</p>
+          <p className="panel-state">No expiry records are available.</p>
         )}
         {!loading && !error && rows.length > 0 && (
           <DataTable
@@ -435,7 +430,7 @@ export function ExpiryView({
             filterDefinitions={[
               {
                 columnIndex: 1,
-                label: documentNameHeader,
+                label: "Document Title / Tracking Number",
                 getValue: (row) => row[1] === "—" ? row[0] : row[1],
               },
               { columnIndex: 3, label: "Partner Entity" },
